@@ -46,8 +46,7 @@
       "mcp__ide__getDiagnostics",
       "WebSearch",
       "WebFetch(domain:github.com)"
-    ],
-    "defaultMode": "acceptEdits"
+    ]
   },
   "hooks": {
     "PostToolUse": [
