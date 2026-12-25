@@ -15,6 +15,10 @@
       "import": "./dist/esm/base.js",
       "require": "./dist/cjs/base.cjs"
     },
+    "./expo": {
+      "import": "./dist/esm/expo.js",
+      "require": "./dist/cjs/expo.cjs"
+    },
     "./node": {
       "import": "./dist/esm/node.js",
       "require": "./dist/cjs/node.cjs"

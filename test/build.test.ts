@@ -14,6 +14,9 @@
 import type {Linter} from 'eslint';
 
 import {ESLint} from 'eslint';
+import importPlugin from 'eslint-plugin-import';
+import reactPlugin from 'eslint-plugin-react';
+import reactHooks from 'eslint-plugin-react-hooks';
 import assert from 'node:assert/strict';
 import {
   mkdirSync,
@@ -29,6 +32,7 @@ import {tmpdir} from 'node:os';
 import {basename, extname, join} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath, pathToFileURL} from 'node:url';
+import tseslint from 'typescript-eslint';
 
 const PACKAGE = 'eslint-config-jha-react-node';
 const REPO = fileURLToPath(new URL('..', import.meta.url));
@@ -123,31 +127,60 @@ process.on('exit', () => {
 // typescript-eslint looks for the project in the current folder
 process.chdir(project);
 
+const copyOf = (plugin: object): ESLint.Plugin => ({...plugin});
+
+/**
+ * Stands in for Expo's config. Its plugins are copies, as they are when Expo
+ * brings another version of a plugin. It registers the TypeScript plugin for
+ * fewer files than this package does, as Expo does.
+ */
+const EXPO_CONFIG: Linter.Config[] = [
+  {
+    plugins: {
+      import: copyOf(importPlugin),
+      react: copyOf(reactPlugin),
+      'react-hooks': copyOf(reactHooks),
+    },
+  },
+  {
+    files: ['**/*.ts', '**/*.tsx'],
+    plugins: {'@typescript-eslint': copyOf(tseslint.plugin)},
+  },
+];
+
 /** Loads an entry by its name from inside the project, as a config file does. */
-async function loadEntry(
-  entry: string,
-  format: Format,
-): Promise<Linter.Config[]> {
+async function loadEntry(entry: string, format: Format): Promise<unknown> {
   if (format === 'require') {
     const require = createRequire(join(project, 'eslint.config.cjs'));
-    return require(PACKAGE + entry) as Linter.Config[];
+    return require(PACKAGE + entry);
   }
   const loader = (await import(
     pathToFileURL(join(project, 'load.mjs')).href
-  )) as {load: (name: string) => Promise<{default: Linter.Config[]}>};
+  )) as {load: (name: string) => Promise<{default: unknown}>};
   return (await loader.load(PACKAGE + entry)).default;
+}
+
+async function loadConfig(
+  entry: string,
+  format: Format,
+): Promise<Linter.Config[]> {
+  return (await loadEntry(entry, format)) as Linter.Config[];
+}
+
+function lintWith(config: Linter.Config[]): ESLint {
+  return new ESLint({
+    cwd: project,
+    overrideConfig: config,
+    overrideConfigFile: true,
+  });
 }
 
 async function createLinter(setup: string, format: Format): Promise<ESLint> {
   const entries = SETUPS[setup] ?? [];
   const configs = await Promise.all(
-    entries.map(async (entry) => await loadEntry(entry, format)),
+    entries.map(async (entry) => await loadConfig(entry, format)),
   );
-  return new ESLint({
-    cwd: project,
-    overrideConfig: configs.flat(),
-    overrideConfigFile: true,
-  });
+  return lintWith(configs.flat());
 }
 
 const hasReact = (setup: string): boolean =>
@@ -237,6 +270,27 @@ for (const format of FORMATS) {
       assert.deepEqual(reports, expected);
     });
   }
+
+  await test(`${format}, expo: the full config beside Expo's`, async () => {
+    const full = await loadConfig('', format);
+    const withExpo = (await loadEntry('/expo', format)) as (
+      expoConfig: Linter.Config[],
+    ) => Linter.Config[];
+
+    await assert.rejects(
+      lintWith([...EXPO_CONFIG, ...full]).lintFiles(['ts-file.ts']),
+      /Cannot redefine plugin/,
+    );
+
+    const eslint = lintWith(withExpo(EXPO_CONFIG));
+    for (const file of Object.keys(FILES)) {
+      assert.deepEqual(
+        await readActiveRules(eslint, file),
+        await readActiveRules(lintWith(full), file),
+        file,
+      );
+    }
+  });
 
   await test(`${format}: the active rules are the saved ones`, async () => {
     const found = await collectActiveRules(format);

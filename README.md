@@ -119,14 +119,26 @@ import react from 'eslint-config-jha-react-node/react';
 export default [...node, ...react];
 ```
 
+### With Expo
+
+Expo's own config brings some of the same plugins, and ESLint does not accept two copies of a plugin (`Cannot redefine plugin`). The `/expo` entry is a function that puts Expo's config and the full config together, with one copy of each plugin:
+
+```javascript
+const expoConfig = require('eslint-config-expo/flat');
+const withExpo = require('eslint-config-jha-react-node/expo');
+
+module.exports = [...withExpo(expoConfig)];
+```
+
 ### Available Exports
 
-| Export                               | Description                                               |
-| ------------------------------------ | --------------------------------------------------------- |
-| `eslint-config-jha-react-node`       | Full config: base (browser) + React. Backward compatible. |
-| `eslint-config-jha-react-node/base`  | Base rules with browser globals. No React.                |
-| `eslint-config-jha-react-node/node`  | Base rules with Node.js globals. No React.                |
-| `eslint-config-jha-react-node/react` | React, React Hooks, JSX accessibility rules only.         |
+| Export                               | Description                                                      |
+| ------------------------------------ | ---------------------------------------------------------------- |
+| `eslint-config-jha-react-node`       | Full config: base (browser) + React. Backward compatible.        |
+| `eslint-config-jha-react-node/base`  | Base rules with browser globals. No React.                       |
+| `eslint-config-jha-react-node/node`  | Base rules with Node.js globals. No React.                       |
+| `eslint-config-jha-react-node/react` | React, React Hooks, JSX accessibility rules only.                |
+| `eslint-config-jha-react-node/expo`  | A function that puts Expo's config and the full config together. |
 
 ### Customizing the Configuration
 
@@ -189,8 +201,8 @@ npm run build
 
 This creates:
 
-- `dist/esm/index.js`, `dist/esm/base.js`, `dist/esm/node.js`, `dist/esm/react.js` - ESM modules
-- `dist/cjs/index.cjs`, `dist/cjs/base.cjs`, `dist/cjs/node.cjs`, `dist/cjs/react.cjs` - CommonJS modules
+- `dist/esm/index.js`, `dist/esm/base.js`, `dist/esm/node.js`, `dist/esm/react.js`, `dist/esm/expo.js` - ESM modules
+- `dist/cjs/index.cjs`, `dist/cjs/base.cjs`, `dist/cjs/node.cjs`, `dist/cjs/react.cjs`, `dist/cjs/expo.cjs` - CommonJS modules
 
 The built files are committed to the repository so that they are immediately available when installing directly from GitHub.
 

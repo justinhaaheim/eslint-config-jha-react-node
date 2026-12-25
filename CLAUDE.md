@@ -26,6 +26,7 @@ npm run ts-check        # TypeScript type checking (no emit)
 - `src/node.js` — Base config with **Node.js globals**. Calls `createBaseConfig()` with `globals.node`.
 - `src/react.js` — React, React Hooks, React Refresh, and JSX accessibility rules.
 - `src/index.js` — Combined export: `[...base, ...react]`. Backward compatible default.
+- `src/expo.js` — A function that puts Expo's config and the combined export together, with one copy of each plugin.
 
 **Build output**: Rollup builds each source file into both `dist/esm/*.js` (ESM) and `dist/cjs/*.cjs` (CJS). The `dist/` directory is committed to the repo so users can install directly from GitHub.
 
@@ -35,6 +36,7 @@ npm run ts-check        # TypeScript type checking (no emit)
 - `eslint-config-jha-react-node/base` — Browser globals, no React
 - `eslint-config-jha-react-node/node` — Node.js globals, no React
 - `eslint-config-jha-react-node/react` — React rules only (composable with base or node)
+- `eslint-config-jha-react-node/expo` — Function: `withExpo(expoConfig)` gives Expo's config followed by the full config
 
 **Self-hosting**: The project's own `eslint.config.js` re-exports from `src/index.js` directly, so the project lints itself with the same config it publishes.
 

@@ -50,4 +50,5 @@ export default [
   ...buildEntry('base'),
   ...buildEntry('node'),
   ...buildEntry('react'),
+  ...buildEntry('expo'),
 ];
