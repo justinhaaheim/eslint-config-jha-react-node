@@ -48,7 +48,7 @@ npm run ts-check        # TypeScript type checking (no emit)
 
 The base config (`src/shared.js` via `createBaseConfig()`) is ordered (later configs override earlier):
 
-1. Ignore patterns (build/, dist/, node_modules/)
+1. Ignore patterns (build/, dist/, node_modules/, .claude/worktrees/, .expo/, tmp/, dynamic-version.local.d.ts)
 2. Base JS recommended rules (`js.configs.recommended`)
 3. Prettier compatibility (disables conflicting rules)
 4. General JS/TS config with base plugins (import, simple-import-sort, sort-keys)

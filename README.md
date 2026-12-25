@@ -162,6 +162,7 @@ export default [
 
 ### Base Config (`/base` and `/node`)
 
+- **Shared ignores**: `build/`, `dist/`, `node_modules/`, `.claude/worktrees/`, `.expo/`, `tmp/` and `dynamic-version.local.d.ts`, at any depth
 - **JS recommended rules** (`@eslint/js`)
 - **Prettier compatibility** (disables conflicting rules)
 - **Import rules** (`eslint-plugin-import`)

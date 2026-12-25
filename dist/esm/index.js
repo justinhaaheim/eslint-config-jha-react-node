@@ -39,7 +39,19 @@ const NO_UNUSED_EXPRESSIONS_CONFIG = [
  */
 function createBaseConfig(environmentGlobals) {
   return tseslint.config(
-    {ignores: ['**/build/', '**/dist/', '**/node_modules/']},
+    {
+      ignores: [
+        '**/build/',
+        '**/dist/',
+        '**/node_modules/',
+        // Full copies of the repo that Claude Code makes
+        '**/.claude/worktrees/',
+        // Files that tools write
+        '**/.expo/',
+        '**/dynamic-version.local.d.ts',
+        '**/tmp/',
+      ],
+    },
 
     // Apply base JS recommended rules
     js.configs.recommended,

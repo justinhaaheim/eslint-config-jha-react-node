@@ -271,6 +271,24 @@ for (const format of FORMATS) {
     });
   }
 
+  await test(`${format}: leaves out copies of the repo and written files`, async () => {
+    const eslint = await createLinter('base', format);
+    for (const [file, isIgnored] of Object.entries({
+      '.claude/worktrees/one/src/file.ts': true,
+      '.expo/types/router.d.ts': true,
+      'app/tmp/file.js': true,
+      'dynamic-version.local.d.ts': true,
+      'scripts/.claude/file.js': false,
+      'src/tmp.js': false,
+    })) {
+      assert.equal(
+        await eslint.isPathIgnored(join(project, file)),
+        isIgnored,
+        file,
+      );
+    }
+  });
+
   await test(`${format}, expo: the full config beside Expo's`, async () => {
     const full = await loadConfig('', format);
     const withExpo = (await loadEntry('/expo', format)) as (
