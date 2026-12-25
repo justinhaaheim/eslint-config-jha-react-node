@@ -181,7 +181,6 @@ function createBaseConfig(environmentGlobals) {
 
           sourceType: 'module',
 
-          // @ts-expect-error No idea why it's saying TS2339: Property 'dirname' does not exist on type 'ImportMeta'.
           tsconfigRootDir: import.meta.dirname,
 
           warnOnUnsupportedTypeScriptVersion: true, // From eslint-config-react-app

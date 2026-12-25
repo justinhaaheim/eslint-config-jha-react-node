@@ -10,6 +10,7 @@ An opinionated ESLint flat configuration package (ESLint 9) for React + Node.js 
 npm run signal          # Run all checks concurrently (ts-check, lint, prettier-check)
 npm run build           # Clean dist/ and rebuild with Rollup (ESM + CJS)
 npm run test:lint       # Test that ESLint rules work correctly
+npm run test:build      # Load the built files as a project does, compare the active rules
 npm run lint            # Lint the project
 npm run lint:fix        # Lint with auto-fix
 npm run prettier        # Format code with Prettier
@@ -38,6 +39,8 @@ npm run ts-check        # TypeScript type checking (no emit)
 **Self-hosting**: The project's own `eslint.config.js` re-exports from `src/index.js` directly, so the project lints itself with the same config it publishes.
 
 **Testing approach**: `test/eslint-rules.test.ts` verifies rules by creating intentional violations paired with `eslint-disable-next-line` directives. If a rule isn't active, its disable directive becomes "unused" and `--report-unused-disable-directives` flags it. Run with `npm run test:lint`.
+
+`test/build.test.ts` tests what projects load: it takes every entry from `dist/` with `import` and with `require`, lints one file of each type, and compares the active rules with `test/active-rules.json`. Run it with `npm run test:build` (Node 22.18 or newer). After a wanted rule change, run `npm run test:build:update` and read the diff of that file.
 
 ## Rule Organization
 

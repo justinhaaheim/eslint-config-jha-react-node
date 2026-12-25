@@ -1,0 +1,225 @@
+/**
+ * Tests the built files in dist/, the ones that projects load.
+ *
+ * It makes a small project in a temporary folder, loads every entry of this
+ * package there by its name, as `import` and as `require`, and lints one file of
+ * each type with it. It then compares the active rules with a saved list.
+ *
+ *   npm run build && npm run test:build
+ *
+ * When you change a rule on purpose, update the list and read its diff:
+ *
+ *   npm run test:build:update
+ */
+import type {Linter} from 'eslint';
+
+import {ESLint} from 'eslint';
+import assert from 'node:assert/strict';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import {createRequire} from 'node:module';
+import {tmpdir} from 'node:os';
+import {basename, extname, join} from 'node:path';
+import {test} from 'node:test';
+import {fileURLToPath, pathToFileURL} from 'node:url';
+
+const PACKAGE = 'eslint-config-jha-react-node';
+const REPO = fileURLToPath(new URL('..', import.meta.url));
+const SAVED_RULES = join(REPO, 'test', 'active-rules.json');
+const UPDATE = process.env['UPDATE_ACTIVE_RULES'] === '1';
+
+const FORMATS = ['import', 'require'] as const;
+type Format = (typeof FORMATS)[number];
+
+/** The ways a project puts the entries together. `react` is only an add-on. */
+const SETUPS: Record<string, string[]> = {
+  base: ['/base'],
+  full: [''],
+  node: ['/node'],
+  'node + react': ['/node', '/react'],
+};
+
+/**
+ * One file of each type, and the rules that must report it. A file that is not
+ * linted gives no report, so an empty result can never pass. The names differ
+ * because TypeScript leaves out a .tsx file beside a .ts file of the same name.
+ */
+const FILES: Record<
+  string,
+  {code: string; react?: string[]; reports: string[]}
+> = {
+  'cjs-file.cjs': {
+    code: 'var os = require("node:os");\nmodule.exports = {os};\n',
+    reports: ['no-var'],
+  },
+  'js-file.js': {
+    code: 'var first = 1;\nexport {first};\n',
+    reports: ['no-var'],
+  },
+  'mjs-file.mjs': {
+    code: 'var first = 1;\nexport {first};\n',
+    reports: ['no-var'],
+  },
+  'ts-file.ts': {
+    code: 'export const size = (text: string | null): number => text!.length;\n',
+    reports: ['@typescript-eslint/no-non-null-assertion'],
+  },
+  'tsx-file.tsx': {
+    code: 'export const size = (text: string | null): number => text!.length;\nexport const Photo = () => <img src="a.png" />;\n',
+    react: ['jsx-a11y/alt-text', 'react-refresh/only-export-components'],
+    reports: ['@typescript-eslint/no-non-null-assertion'],
+  },
+};
+
+// The project. TypeScript files need to be real files that a tsconfig names.
+const project = realpathSync(mkdtempSync(join(tmpdir(), 'jha-lint-config-')));
+mkdirSync(join(project, 'node_modules'));
+symlinkSync(REPO, join(project, 'node_modules', PACKAGE), 'dir');
+writeFileSync(
+  join(project, 'tsconfig.json'),
+  JSON.stringify({
+    compilerOptions: {jsx: 'preserve', strict: true, types: []},
+    include: ['*'],
+  }),
+);
+// Stands in for the types of React
+writeFileSync(
+  join(project, 'jsx.d.ts'),
+  'declare namespace JSX {\n  type Element = {type: string};\n  type IntrinsicElements = {img: {src: string}};\n}\n',
+);
+writeFileSync(
+  join(project, 'load.mjs'),
+  'export const load = (name) => import(name);\n',
+);
+for (const [name, {code}] of Object.entries(FILES)) {
+  writeFileSync(join(project, name), code);
+}
+process.on('exit', () => {
+  process.chdir(REPO);
+  rmSync(project, {recursive: true});
+});
+// typescript-eslint looks for the project in the current folder
+process.chdir(project);
+
+/** Loads an entry by its name from inside the project, as a config file does. */
+async function loadEntry(
+  entry: string,
+  format: Format,
+): Promise<Linter.Config[]> {
+  if (format === 'require') {
+    const require = createRequire(join(project, 'eslint.config.cjs'));
+    return require(PACKAGE + entry) as Linter.Config[];
+  }
+  const loader = (await import(
+    pathToFileURL(join(project, 'load.mjs')).href
+  )) as {load: (name: string) => Promise<{default: Linter.Config[]}>};
+  return (await loader.load(PACKAGE + entry)).default;
+}
+
+async function createLinter(setup: string, format: Format): Promise<ESLint> {
+  const entries = SETUPS[setup] ?? [];
+  const configs = await Promise.all(
+    entries.map(async (entry) => await loadEntry(entry, format)),
+  );
+  return new ESLint({
+    cwd: project,
+    overrideConfig: configs.flat(),
+    overrideConfigFile: true,
+  });
+}
+
+const SEVERITIES = ['off', 'warn', 'error'];
+
+/** Each active rule with its setting, such as `error ["always"]`. */
+async function readActiveRules(
+  eslint: ESLint,
+  file: string,
+): Promise<Map<string, string>> {
+  const config = (await eslint.calculateConfigForFile(join(project, file))) as {
+    rules: Record<string, [number, ...unknown[]]>;
+  };
+  const active = new Map<string, string>();
+  for (const [rule, [severity, ...options]] of Object.entries(config.rules)) {
+    if (severity !== 0) {
+      const level = SEVERITIES[severity] ?? String(severity);
+      active.set(
+        rule,
+        options.length > 0 ? `${level} ${JSON.stringify(options)}` : level,
+      );
+    }
+  }
+  return active;
+}
+
+/**
+ * One line for each rule and setting, with the files and setups that have it:
+ * `no-var | error | .cjs .js .mjs | base, full, node, node + react`
+ */
+async function collectActiveRules(format: Format): Promise<string[]> {
+  const typesByRule = new Map<string, Map<string, string[]>>();
+  for (const setup of Object.keys(SETUPS)) {
+    const eslint = await createLinter(setup, format);
+    for (const file of Object.keys(FILES)) {
+      for (const [rule, setting] of await readActiveRules(eslint, file)) {
+        const key = `${rule} | ${setting}`;
+        const bySetup = typesByRule.get(key) ?? new Map<string, string[]>();
+        bySetup.set(setup, [...(bySetup.get(setup) ?? []), extname(file)]);
+        typesByRule.set(key, bySetup);
+      }
+    }
+  }
+  const lines: string[] = [];
+  for (const [key, bySetup] of typesByRule) {
+    const setupsByTypes = new Map<string, string[]>();
+    for (const [setup, types] of bySetup) {
+      const joined = types.join(' ');
+      setupsByTypes.set(joined, [...(setupsByTypes.get(joined) ?? []), setup]);
+    }
+    for (const [types, setups] of setupsByTypes) {
+      lines.push(`${key} | ${types} | ${setups.join(', ')}`);
+    }
+  }
+  return lines.sort();
+}
+
+for (const format of FORMATS) {
+  for (const [setup, entries] of Object.entries(SETUPS)) {
+    const hasReact = entries.some((entry) => ['', '/react'].includes(entry));
+
+    await test(`${format}, ${setup}: lints every file type`, async () => {
+      const eslint = await createLinter(setup, format);
+      const results = await eslint.lintFiles(Object.keys(FILES));
+      const reports = Object.fromEntries(
+        results.map((result) => [
+          basename(result.filePath),
+          result.messages
+            .map((message) => message.ruleId ?? message.message)
+            .sort(),
+        ]),
+      );
+      const expected = Object.fromEntries(
+        Object.entries(FILES).map(([name, file]) => [
+          name,
+          [...file.reports, ...(hasReact ? (file.react ?? []) : [])].sort(),
+        ]),
+      );
+      assert.deepEqual(reports, expected);
+    });
+  }
+
+  await test(`${format}: the active rules are the saved ones`, async () => {
+    const found = await collectActiveRules(format);
+    if (UPDATE && format === 'import') {
+      writeFileSync(SAVED_RULES, JSON.stringify(found, null, 2) + '\n');
+    }
+    const saved = JSON.parse(readFileSync(SAVED_RULES, 'utf8')) as string[];
+    assert.deepEqual(found, saved);
+  });
+}

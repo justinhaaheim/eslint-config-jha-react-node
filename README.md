@@ -192,6 +192,7 @@ The built files are committed to the repository so that they are immediately ava
 ```bash
 npm run signal        # Run all checks (ts-check, lint, prettier) concurrently
 npm run test:lint     # Verify ESLint rules are active and working
+npm run test:build    # Load the built files as a project does, compare the active rules
 npm run build         # Rebuild dist/ (always do this after changing src/)
 ```
 
