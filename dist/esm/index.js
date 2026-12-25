@@ -10,7 +10,7 @@ import tseslint from 'typescript-eslint';
 import jsxA11y from 'eslint-plugin-jsx-a11y';
 import reactPlugin from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
-import reactRefresh from 'eslint-plugin-react-refresh';
+import { reactRefresh } from 'eslint-plugin-react-refresh';
 
 /* eslint-disable sort-keys/sort-keys-fix */
 
@@ -290,7 +290,7 @@ var react = tseslint.config(
       'jsx-a11y': jsxA11y,
       react: reactPlugin,
       'react-hooks': reactHooks,
-      'react-refresh': reactRefresh,
+      'react-refresh': reactRefresh.plugin,
     },
 
     rules: {
