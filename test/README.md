@@ -47,7 +47,7 @@ A successful test is one where ESLint reports no issues at all - no errors (beca
 
 To add a new test for an ESLint rule:
 
-1. Check if the rule is enabled in our ESLint configuration (`eslint.config.js`)
+1. Check if the rule is enabled in our ESLint configuration (`src/shared.js` or `src/react.js`)
 2. Add a code snippet that intentionally violates that rule
 3. Add an `eslint-disable-next-line` directive for that rule
 4. Run the tests to verify that ESLint doesn't report an unused directive

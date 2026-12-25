@@ -16,16 +16,23 @@ My eslint flat config for React and Node.js projects with Typescript.
 
 ## Installation
 
+Install the package from GitHub:
+
 ```bash
 # Using npm
-npm install --save-dev eslint-config-jha-react-node
+npm install --save-dev github:justinhaaheim/eslint-config-jha-react-node
 
 # Using yarn
-yarn add --dev eslint-config-jha-react-node
+yarn add --dev eslint-config-jha-react-node@github:justinhaaheim/eslint-config-jha-react-node
 
 # Using pnpm
-pnpm add --save-dev eslint-config-jha-react-node
+pnpm add --save-dev github:justinhaaheim/eslint-config-jha-react-node
+
+# Using bun
+bun add --dev github:justinhaaheim/eslint-config-jha-react-node
 ```
+
+This takes the newest commit. To stay on one version, add `#` and a tag or a commit to the address.
 
 ### Handling Peer Dependency Conflicts
 
@@ -34,7 +41,7 @@ If you encounter peer dependency warnings or errors when installing, some transi
 1. Use the `--legacy-peer-deps` flag when installing:
 
    ```bash
-   npm install --save-dev eslint-config-jha-react-node --legacy-peer-deps
+   npm install --save-dev github:justinhaaheim/eslint-config-jha-react-node --legacy-peer-deps
    ```
 
 2. For Yarn users, add resolutions to your package.json:
@@ -63,9 +70,9 @@ Note that despite these warnings, the package works correctly with ESLint 9.
 
 This package uses ESLint's flat config format. Create an `eslint.config.js` file in your project root.
 
-### Full Config (React + TypeScript + Node)
+### Full Config (React + TypeScript)
 
-The default export includes everything: base rules, TypeScript, and React.
+The default export includes the base rules, TypeScript and React, with browser globals. For Node.js globals, use `/node` (below).
 
 ```javascript
 // ESM
@@ -147,8 +154,8 @@ export default [
 - **Prettier compatibility** (disables conflicting rules)
 - **Import rules** (`eslint-plugin-import`)
 - **Import sorting** (`eslint-plugin-simple-import-sort`)
-- **Sort keys** (fixable, via custom fork of `eslint-plugin-sort-keys`)
-- **TypeScript rules** (`typescript-eslint` with type-aware checking)
+- **Sort keys** (fixable, via `eslint-plugin-sort-keys`)
+- **TypeScript rules** (`typescript-eslint` with type-aware checking), for `.ts`, `.tsx`, `.mts` and `.cts` files. Each such file has to be in the `include` of a `tsconfig.json`, or ESLint reports a parsing error. A pattern like `**/*.ts` does not cover `.mts` and `.cts` files.
 - **TypeScript sort keys** (`eslint-plugin-typescript-sort-keys`)
 - **Strict boolean expressions**, consistent type imports, and more
 

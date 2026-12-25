@@ -2,18 +2,18 @@
 
 ## Project Overview
 
-An opinionated ESLint flat configuration package (ESLint 9) for React + Node.js + TypeScript projects. Published as `eslint-config-jha-react-node` with dual ESM/CJS support.
+An opinionated ESLint flat configuration package (ESLint 9) for React + Node.js + TypeScript projects. Projects install it from GitHub as `eslint-config-jha-react-node`. It supports ESM and CJS.
 
 ## Commands
 
 ```bash
-npm run signal          # Run all checks concurrently (ts-check, lint, prettier-check)
+npm run signal          # Run all checks concurrently (ts-check, lint, prettier:check)
 npm run build           # Clean dist/ and rebuild with Rollup (ESM + CJS)
 npm run test:lint       # Test that ESLint rules work correctly
 npm run test:build      # Load the built files as a project does, compare the active rules
 npm run lint            # Lint the project
 npm run lint:fix        # Lint with auto-fix
-npm run prettier        # Format code with Prettier
+npm run prettier:write  # Format code with Prettier
 npm run ts-check        # TypeScript type checking (no emit)
 ```
 
