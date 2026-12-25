@@ -67,7 +67,7 @@
     "eslint-plugin-sort-keys": "github:justinhaaheim/eslint-plugin-sort-keys#7455a162f4ff2621fda6d977d360ae68b96159eb",
     "eslint-plugin-typescript-sort-keys": "3.3.0",
     "globals": "^17.3.0",
-    "typescript-eslint": "8.56.1"
+    "typescript-eslint": "8.58.0"
   },
   "devDependencies": {
     "@rollup/plugin-commonjs": "^29.0.0",
