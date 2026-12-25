@@ -109,6 +109,13 @@ var react = tseslint.config(
   // React JSX rules
   {
     files: ['**/*.jsx', '**/*.tsx'],
+    languageOptions: {
+      parserOptions: {
+        ecmaFeatures: {
+          jsx: true,
+        },
+      },
+    },
     plugins: {
       react: reactPlugin,
     },

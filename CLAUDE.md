@@ -49,8 +49,8 @@ The base config (`src/shared.js` via `createBaseConfig()`) is ordered (later con
 1. Ignore patterns (build/, dist/, node_modules/)
 2. Base JS recommended rules (`js.configs.recommended`)
 3. Prettier compatibility (disables conflicting rules)
-4. CommonJS-specific config (for `.cjs` files)
-5. General JS/TS config with base plugins (import, simple-import-sort, sort-keys)
+4. General JS/TS config with base plugins (import, simple-import-sort, sort-keys)
+5. CommonJS-specific config (for `.cjs` files)
 6. TypeScript-specific config with type-aware rules
 
 The React config (`src/react.js`) adds:

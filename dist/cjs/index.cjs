@@ -52,22 +52,10 @@ function createBaseConfig(environmentGlobals) {
     // See: https://github.com/prettier/eslint-config-prettier?tab=readme-ov-file#cli-helper-tool
     eslintConfigPrettier,
 
-    // CommonJS files configuration
-    {
-      files: ['**/*.cjs'],
-      languageOptions: {
-        globals: {
-          ...globals.node,
-          ...globals.commonjs,
-        },
-        sourceType: 'commonjs',
-      },
-    },
-
     // Base configuration for all JS/TS files
     {
       languageOptions: {
-        ecmaVersion: 2020,
+        ecmaVersion: 'latest',
         globals: {
           ...environmentGlobals,
         },
@@ -156,6 +144,19 @@ function createBaseConfig(environmentGlobals) {
       },
     },
 
+    // CommonJS files configuration. It has to follow the general block, whose
+    // sourceType it replaces.
+    {
+      files: ['**/*.cjs'],
+      languageOptions: {
+        globals: {
+          ...globals.node,
+          ...globals.commonjs,
+        },
+        sourceType: 'commonjs',
+      },
+    },
+
     // TypeScript specific config with type checking
     {
       extends: [
@@ -163,7 +164,7 @@ function createBaseConfig(environmentGlobals) {
         tseslint.configs.stylisticTypeChecked,
       ],
 
-      files: ['**/*.ts', '**/*.tsx'],
+      files: ['**/*.ts', '**/*.tsx', '**/*.mts', '**/*.cts'],
 
       languageOptions: {
         globals: {
@@ -175,8 +176,6 @@ function createBaseConfig(environmentGlobals) {
           ecmaFeatures: {
             jsx: true,
           },
-
-          ecmaVersion: 2020,
 
           // See: https://typescript-eslint.io/blog/announcing-typescript-eslint-v8-beta/#project-service
           projectService: true,
@@ -283,7 +282,7 @@ function createBaseConfig(environmentGlobals) {
   );
 }
 
-var base = createBaseConfig({...globals.browser, ...globals.es2020});
+var base = createBaseConfig({...globals.browser, ...globals.builtin});
 
 var react = tseslint.config(
   // React plugins and rules that apply to all files
@@ -376,6 +375,13 @@ var react = tseslint.config(
   // React JSX rules
   {
     files: ['**/*.jsx', '**/*.tsx'],
+    languageOptions: {
+      parserOptions: {
+        ecmaFeatures: {
+          jsx: true,
+        },
+      },
+    },
     plugins: {
       react: reactPlugin,
     },

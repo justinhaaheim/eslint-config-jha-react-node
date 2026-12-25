@@ -53,19 +53,34 @@ const SETUPS: Record<string, string[]> = {
  */
 const FILES: Record<
   string,
-  {code: string; react?: string[]; reports: string[]}
+  {code: string; react?: string[]; reactOnly?: boolean; reports: string[]}
 > = {
   'cjs-file.cjs': {
-    code: 'var os = require("node:os");\nmodule.exports = {os};\n',
+    // A return at the top level is only allowed in a CommonJS file
+    code: 'var os = require("node:os");\nmodule.exports = {os};\nif (os.EOL === "") {\n  return;\n}\nos.uptime();\n',
     reports: ['no-var'],
+  },
+  'cts-file.cts': {
+    code: 'export const size = (text: string | null): number => text!.length;\n',
+    reports: ['@typescript-eslint/no-non-null-assertion'],
   },
   'js-file.js': {
-    code: 'var first = 1;\nexport {first};\n',
+    code: 'var first = null;\nfirst ??= new WeakRef({});\nexport class Counter {\n  count = first;\n}\n',
     reports: ['no-var'],
   },
+  'jsx-file.jsx': {
+    code: 'export const Photo = () => <img src="a.png" />;\n',
+    react: ['jsx-a11y/alt-text'],
+    reactOnly: true,
+    reports: [],
+  },
   'mjs-file.mjs': {
-    code: 'var first = 1;\nexport {first};\n',
+    code: 'var first = await Promise.any([1]);\nexport {first};\n',
     reports: ['no-var'],
+  },
+  'mts-file.mts': {
+    code: 'export const size = (text: string | null): number => text!.length;\n',
+    reports: ['@typescript-eslint/no-non-null-assertion'],
   },
   'ts-file.ts': {
     code: 'export const size = (text: string | null): number => text!.length;\n',
@@ -135,6 +150,14 @@ async function createLinter(setup: string, format: Format): Promise<ESLint> {
   });
 }
 
+const hasReact = (setup: string): boolean =>
+  (SETUPS[setup] ?? []).some((entry) => ['', '/react'].includes(entry));
+
+const filesOf = (setup: string): string[] =>
+  Object.keys(FILES).filter(
+    (name) => FILES[name]?.reactOnly !== true || hasReact(setup),
+  );
+
 const SEVERITIES = ['off', 'warn', 'error'];
 
 /** Each active rule with its setting, such as `error ["always"]`. */
@@ -166,7 +189,7 @@ async function collectActiveRules(format: Format): Promise<string[]> {
   const typesByRule = new Map<string, Map<string, string[]>>();
   for (const setup of Object.keys(SETUPS)) {
     const eslint = await createLinter(setup, format);
-    for (const file of Object.keys(FILES)) {
+    for (const file of filesOf(setup)) {
       for (const [rule, setting] of await readActiveRules(eslint, file)) {
         const key = `${rule} | ${setting}`;
         const bySetup = typesByRule.get(key) ?? new Map<string, string[]>();
@@ -190,12 +213,10 @@ async function collectActiveRules(format: Format): Promise<string[]> {
 }
 
 for (const format of FORMATS) {
-  for (const [setup, entries] of Object.entries(SETUPS)) {
-    const hasReact = entries.some((entry) => ['', '/react'].includes(entry));
-
+  for (const setup of Object.keys(SETUPS)) {
     await test(`${format}, ${setup}: lints every file type`, async () => {
       const eslint = await createLinter(setup, format);
-      const results = await eslint.lintFiles(Object.keys(FILES));
+      const results = await eslint.lintFiles(filesOf(setup));
       const reports = Object.fromEntries(
         results.map((result) => [
           basename(result.filePath),
@@ -205,9 +226,12 @@ for (const format of FORMATS) {
         ]),
       );
       const expected = Object.fromEntries(
-        Object.entries(FILES).map(([name, file]) => [
+        filesOf(setup).map((name) => [
           name,
-          [...file.reports, ...(hasReact ? (file.react ?? []) : [])].sort(),
+          [
+            ...(FILES[name]?.reports ?? []),
+            ...(hasReact(setup) ? (FILES[name]?.react ?? []) : []),
+          ].sort(),
         ]),
       );
       assert.deepEqual(reports, expected);

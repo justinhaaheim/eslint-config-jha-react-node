@@ -9,7 +9,7 @@ My eslint flat config for React and Node.js projects with Typescript.
 - Import sorting and organization
 - Accessibility (jsx-a11y) rules
 - Integration with Prettier
-- Modern JavaScript features (ES2020)
+- Modern JavaScript features (the newest version that ESLint knows)
 - Strict type checking (`strict-boolean-expressions`, `consistent-type-imports`, etc.)
 - Dual ESM/CJS support - works in both module systems
 - **Modular**: use the full config, or import just the base/node/react pieces you need
