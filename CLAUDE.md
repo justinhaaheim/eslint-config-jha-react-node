@@ -68,4 +68,4 @@ Rule severity uses constants: `OFF = 0`, `WARN = 1`, `ERROR = 2`.
 - `dist/` is committed — always run `npm run build` after changing any `src/*.js` file
 - Pre-commit hook runs `ts-check` then `lint-staged` (lint + prettier on staged files)
 - CI verifies that `dist/` is up-to-date (build must produce no uncommitted changes)
-- Custom fork of `eslint-plugin-sort-keys` from `github:justinhaaheim/eslint-plugin-sort-keys`
+- `eslint-plugin-sort-keys` comes from the fork `github:justinhaaheim/eslint-plugin-sort-keys`, at the commit or tag that `package.json` names. A change in the fork reaches this package only when that line changes
