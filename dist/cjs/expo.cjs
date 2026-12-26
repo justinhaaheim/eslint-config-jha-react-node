@@ -470,14 +470,17 @@ var jhaConfig = [...base, ...react];
  * @returns {import('typescript-eslint').ConfigArray} Expo's config, followed by this one
  */
 function withExpo(expoConfig) {
+  // Configs may be nested, as `defineConfig` allows
+  /** @type {import('typescript-eslint').ConfigArray} */
+  const expoConfigs = expoConfig.flat(Infinity);
   /** @type {NonNullable<import('typescript-eslint').ConfigArray[number]['plugins']>} */
   const expoPlugins = Object.assign(
     {},
-    ...expoConfig.map((config) => config.plugins),
+    ...expoConfigs.map((config) => config.plugins),
   );
 
   return [
-    ...expoConfig,
+    ...expoConfigs,
     ...jhaConfig.map((config) =>
       config.plugins == null
         ? config

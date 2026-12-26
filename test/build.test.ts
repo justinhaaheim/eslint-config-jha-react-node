@@ -271,6 +271,22 @@ for (const format of FORMATS) {
     });
   }
 
+  await test(`${format}: knows the names of its environment`, async () => {
+    for (const setup of Object.keys(SETUPS)) {
+      const eslint = await createLinter(setup, format);
+      const [result] = await eslint.lintText(
+        'export const names = [document, process, WeakRef];\n',
+        {filePath: join(project, 'js-file.js')},
+      );
+      const unknown = setup.startsWith('node') ? 'document' : 'process';
+      assert.deepEqual(
+        result?.messages.map((message) => message.message),
+        [`'${unknown}' is not defined.`],
+        setup,
+      );
+    }
+  });
+
   await test(`${format}: leaves out copies of the repo and written files`, async () => {
     const eslint = await createLinter('base', format);
     for (const [file, isIgnored] of Object.entries({
@@ -300,13 +316,16 @@ for (const format of FORMATS) {
       /Cannot redefine plugin/,
     );
 
-    const eslint = lintWith(withExpo(EXPO_CONFIG));
-    for (const file of Object.keys(FILES)) {
-      assert.deepEqual(
-        await readActiveRules(eslint, file),
-        await readActiveRules(lintWith(full), file),
-        file,
-      );
+    const nested = [EXPO_CONFIG] as unknown as Linter.Config[];
+    for (const expoConfig of [EXPO_CONFIG, nested]) {
+      const eslint = lintWith(withExpo(expoConfig));
+      for (const file of Object.keys(FILES)) {
+        assert.deepEqual(
+          await readActiveRules(eslint, file),
+          await readActiveRules(lintWith(full), file),
+          file,
+        );
+      }
     }
   });
 

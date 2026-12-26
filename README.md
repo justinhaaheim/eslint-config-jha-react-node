@@ -127,8 +127,18 @@ Expo's own config brings some of the same plugins, and ESLint does not accept tw
 const expoConfig = require('eslint-config-expo/flat');
 const withExpo = require('eslint-config-jha-react-node/expo');
 
-module.exports = [...withExpo(expoConfig)];
+module.exports = withExpo(expoConfig);
 ```
+
+The copy that is left is Expo's. So the version of `typescript-eslint` that Expo brings decides what its rules report.
+
+### Updating From an Older Version
+
+Three things in a project's own config can stop ESLint after an update:
+
+- **`Cannot redefine plugin` in a project with Expo:** use the `/expo` entry above in place of your own code that removes plugins.
+- **`Cannot redefine plugin "@typescript-eslint"` in a project that adds `tseslint.configs` itself:** remove that part, because this config has those rules. Or install the same version of `typescript-eslint` that this package names.
+- **`Enabling "project" does nothing when "projectService" is enabled`:** remove `project` from your `parserOptions`. This config finds the `tsconfig.json` of each file by itself.
 
 ### Available Exports
 
