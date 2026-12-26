@@ -34,7 +34,19 @@ export const NO_UNUSED_EXPRESSIONS_CONFIG = [
  */
 export function createBaseConfig(environmentGlobals) {
   return tseslint.config(
-    {ignores: ['**/build/', '**/dist/', '**/node_modules/']},
+    {
+      ignores: [
+        '**/build/',
+        '**/dist/',
+        '**/node_modules/',
+        // Full copies of the repo that Claude Code makes
+        '**/.claude/worktrees/',
+        // Files that tools write
+        '**/.expo/',
+        '**/dynamic-version.local.d.ts',
+        '**/tmp/',
+      ],
+    },
 
     // Apply base JS recommended rules
     js.configs.recommended,
@@ -45,22 +57,10 @@ export function createBaseConfig(environmentGlobals) {
     // See: https://github.com/prettier/eslint-config-prettier?tab=readme-ov-file#cli-helper-tool
     eslintConfigPrettier,
 
-    // CommonJS files configuration
-    {
-      files: ['**/*.cjs'],
-      languageOptions: {
-        globals: {
-          ...globals.node,
-          ...globals.commonjs,
-        },
-        sourceType: 'commonjs',
-      },
-    },
-
     // Base configuration for all JS/TS files
     {
       languageOptions: {
-        ecmaVersion: 2020,
+        ecmaVersion: 'latest',
         globals: {
           ...environmentGlobals,
         },
@@ -149,6 +149,19 @@ export function createBaseConfig(environmentGlobals) {
       },
     },
 
+    // CommonJS files configuration. It has to follow the general block, whose
+    // sourceType it replaces.
+    {
+      files: ['**/*.cjs'],
+      languageOptions: {
+        globals: {
+          ...globals.node,
+          ...globals.commonjs,
+        },
+        sourceType: 'commonjs',
+      },
+    },
+
     // TypeScript specific config with type checking
     {
       extends: [
@@ -156,7 +169,7 @@ export function createBaseConfig(environmentGlobals) {
         tseslint.configs.stylisticTypeChecked,
       ],
 
-      files: ['**/*.ts', '**/*.tsx'],
+      files: ['**/*.ts', '**/*.tsx', '**/*.mts', '**/*.cts'],
 
       languageOptions: {
         globals: {
@@ -169,14 +182,11 @@ export function createBaseConfig(environmentGlobals) {
             jsx: true,
           },
 
-          ecmaVersion: 2020,
-
           // See: https://typescript-eslint.io/blog/announcing-typescript-eslint-v8-beta/#project-service
           projectService: true,
 
           sourceType: 'module',
 
-          // @ts-expect-error No idea why it's saying TS2339: Property 'dirname' does not exist on type 'ImportMeta'.
           tsconfigRootDir: import.meta.dirname,
 
           warnOnUnsupportedTypeScriptVersion: true, // From eslint-config-react-app

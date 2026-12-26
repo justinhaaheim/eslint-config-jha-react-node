@@ -15,6 +15,10 @@
       "import": "./dist/esm/base.js",
       "require": "./dist/cjs/base.cjs"
     },
+    "./expo": {
+      "import": "./dist/esm/expo.js",
+      "require": "./dist/cjs/expo.cjs"
+    },
     "./node": {
       "import": "./dist/esm/node.js",
       "require": "./dist/cjs/node.cjs"
@@ -30,15 +34,19 @@
   ],
   "engines": {
     "npm": ">=9",
-    "node": ">=21.2.x"
+    "node": "^20.19.0 || >=22.12.0"
   },
   "scripts": {
     "build": "npm run clean:build && rollup -c",
     "clean:build": "rm -rf dist/",
     "clean:node-modules": "rm -rf node_modules/",
+    "lint-base": "eslint --report-unused-disable-directives --max-warnings 0",
     "lint:fix": "npm run lint -- --fix",
-    "lint": "eslint . --report-unused-disable-directives --max-warnings 0",
+    "lint:fix:file": "npm run lint-base -- --fix --no-warn-ignored",
+    "lint": "npm run lint-base -- .",
     "test:lint": "eslint test/eslint-rules.test.ts --report-unused-disable-directives --max-warnings 0",
+    "test:build": "node --test test/build.test.ts",
+    "test:build:update": "UPDATE_ACTIVE_RULES=1 npm run test:build && prettier --write test/active-rules.json",
     "prettier:check": "prettier --check .",
     "prettier:write": "prettier --write .",
     "signal:serial": "npm run ts-check && npm run lint && npm run prettier:check",
@@ -48,7 +56,7 @@
     "prepublishOnly": "npm run lint && npm run build"
   },
   "peerDependencies": {
-    "eslint": ">= 8"
+    "eslint": "^9.0.0"
   },
   "dependencies": {
     "@eslint/js": "^9.39.3",
@@ -60,10 +68,10 @@
     "eslint-plugin-react-hooks": "7.0.1",
     "eslint-plugin-react-refresh": "0.5.2",
     "eslint-plugin-simple-import-sort": "12.1.1",
-    "eslint-plugin-sort-keys": "github:justinhaaheim/eslint-plugin-sort-keys",
+    "eslint-plugin-sort-keys": "github:justinhaaheim/eslint-plugin-sort-keys#7455a162f4ff2621fda6d977d360ae68b96159eb",
     "eslint-plugin-typescript-sort-keys": "3.3.0",
     "globals": "^17.3.0",
-    "typescript-eslint": "8.56.1"
+    "typescript-eslint": "8.58.0"
   },
   "devDependencies": {
     "@rollup/plugin-commonjs": "^29.0.0",
@@ -71,6 +79,7 @@
     "@types/confusing-browser-globals": "^1.0.3",
     "@types/eslint-config-prettier": "^6.11.3",
     "@types/eslint-plugin-jsx-a11y": "^6.10.1",
+    "@types/node": "22.20.8",
     "concurrently": "9.2.1",
     "eslint": "^9.39.3",
     "husky": "9.1.7",
@@ -92,7 +101,7 @@
   },
   "lint-staged": {
     "**/*": "prettier --check --ignore-unknown",
-    "*.(js|jsx|cjs|mjs|ts|tsx)": [
+    "*.(js|jsx|cjs|mjs|ts|tsx|mts|cts)": [
       "eslint --cache --max-warnings=0 --no-warn-ignored"
     ]
   },

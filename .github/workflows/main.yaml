@@ -11,7 +11,7 @@ jobs:
 
     strategy:
       matrix:
-        node-version: [20.x]
+        node-version: [22.x]
 
     steps:
       - uses: actions/checkout@v3
@@ -30,4 +30,4 @@ jobs:
         run: npm run lint
 
       - name: Check for prettier errors
-        run: npm run prettier-check
+        run: npm run prettier:check

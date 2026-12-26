@@ -9,23 +9,30 @@ My eslint flat config for React and Node.js projects with Typescript.
 - Import sorting and organization
 - Accessibility (jsx-a11y) rules
 - Integration with Prettier
-- Modern JavaScript features (ES2020)
+- Modern JavaScript features (the newest version that ESLint knows)
 - Strict type checking (`strict-boolean-expressions`, `consistent-type-imports`, etc.)
 - Dual ESM/CJS support - works in both module systems
 - **Modular**: use the full config, or import just the base/node/react pieces you need
 
 ## Installation
 
+Install the package from GitHub:
+
 ```bash
 # Using npm
-npm install --save-dev eslint-config-jha-react-node
+npm install --save-dev github:justinhaaheim/eslint-config-jha-react-node
 
 # Using yarn
-yarn add --dev eslint-config-jha-react-node
+yarn add --dev eslint-config-jha-react-node@github:justinhaaheim/eslint-config-jha-react-node
 
 # Using pnpm
-pnpm add --save-dev eslint-config-jha-react-node
+pnpm add --save-dev github:justinhaaheim/eslint-config-jha-react-node
+
+# Using bun
+bun add --dev github:justinhaaheim/eslint-config-jha-react-node
 ```
+
+This takes the newest commit. To stay on one version, add `#` and a tag or a commit to the address.
 
 ### Handling Peer Dependency Conflicts
 
@@ -34,7 +41,7 @@ If you encounter peer dependency warnings or errors when installing, some transi
 1. Use the `--legacy-peer-deps` flag when installing:
 
    ```bash
-   npm install --save-dev eslint-config-jha-react-node --legacy-peer-deps
+   npm install --save-dev github:justinhaaheim/eslint-config-jha-react-node --legacy-peer-deps
    ```
 
 2. For Yarn users, add resolutions to your package.json:
@@ -63,9 +70,9 @@ Note that despite these warnings, the package works correctly with ESLint 9.
 
 This package uses ESLint's flat config format. Create an `eslint.config.js` file in your project root.
 
-### Full Config (React + TypeScript + Node)
+### Full Config (React + TypeScript)
 
-The default export includes everything: base rules, TypeScript, and React.
+The default export includes the base rules, TypeScript and React, with browser globals. For Node.js globals, use `/node` (below).
 
 ```javascript
 // ESM
@@ -112,14 +119,36 @@ import react from 'eslint-config-jha-react-node/react';
 export default [...node, ...react];
 ```
 
+### With Expo
+
+Expo's own config brings some of the same plugins, and ESLint does not accept two copies of a plugin (`Cannot redefine plugin`). The `/expo` entry is a function that puts Expo's config and the full config together, with one copy of each plugin:
+
+```javascript
+const expoConfig = require('eslint-config-expo/flat');
+const withExpo = require('eslint-config-jha-react-node/expo');
+
+module.exports = withExpo(expoConfig);
+```
+
+The copy that is left is Expo's. So the version of `typescript-eslint` that Expo brings decides what its rules report.
+
+### Updating From an Older Version
+
+Three things in a project's own config can stop ESLint after an update:
+
+- **`Cannot redefine plugin` in a project with Expo:** use the `/expo` entry above in place of your own code that removes plugins.
+- **`Cannot redefine plugin "@typescript-eslint"` in a project that adds `tseslint.configs` itself:** remove that part, because this config has those rules. Or install the same version of `typescript-eslint` that this package names.
+- **`Enabling "project" does nothing when "projectService" is enabled`:** remove `project` from your `parserOptions`. This config finds the `tsconfig.json` of each file by itself.
+
 ### Available Exports
 
-| Export                               | Description                                               |
-| ------------------------------------ | --------------------------------------------------------- |
-| `eslint-config-jha-react-node`       | Full config: base (browser) + React. Backward compatible. |
-| `eslint-config-jha-react-node/base`  | Base rules with browser globals. No React.                |
-| `eslint-config-jha-react-node/node`  | Base rules with Node.js globals. No React.                |
-| `eslint-config-jha-react-node/react` | React, React Hooks, JSX accessibility rules only.         |
+| Export                               | Description                                                      |
+| ------------------------------------ | ---------------------------------------------------------------- |
+| `eslint-config-jha-react-node`       | Full config: base (browser) + React. Backward compatible.        |
+| `eslint-config-jha-react-node/base`  | Base rules with browser globals. No React.                       |
+| `eslint-config-jha-react-node/node`  | Base rules with Node.js globals. No React.                       |
+| `eslint-config-jha-react-node/react` | React, React Hooks, JSX accessibility rules only.                |
+| `eslint-config-jha-react-node/expo`  | A function that puts Expo's config and the full config together. |
 
 ### Customizing the Configuration
 
@@ -143,12 +172,13 @@ export default [
 
 ### Base Config (`/base` and `/node`)
 
+- **Shared ignores**: `build/`, `dist/`, `node_modules/`, `.claude/worktrees/`, `.expo/`, `tmp/` and `dynamic-version.local.d.ts`, at any depth
 - **JS recommended rules** (`@eslint/js`)
 - **Prettier compatibility** (disables conflicting rules)
 - **Import rules** (`eslint-plugin-import`)
 - **Import sorting** (`eslint-plugin-simple-import-sort`)
-- **Sort keys** (fixable, via custom fork of `eslint-plugin-sort-keys`)
-- **TypeScript rules** (`typescript-eslint` with type-aware checking)
+- **Sort keys** (fixable, via `eslint-plugin-sort-keys`)
+- **TypeScript rules** (`typescript-eslint` with type-aware checking), for `.ts`, `.tsx`, `.mts` and `.cts` files. Each such file has to be in the `include` of a `tsconfig.json`, or ESLint reports a parsing error. A pattern like `**/*.ts` does not cover `.mts` and `.cts` files.
 - **TypeScript sort keys** (`eslint-plugin-typescript-sort-keys`)
 - **Strict boolean expressions**, consistent type imports, and more
 
@@ -182,8 +212,8 @@ npm run build
 
 This creates:
 
-- `dist/esm/index.js`, `dist/esm/base.js`, `dist/esm/node.js`, `dist/esm/react.js` - ESM modules
-- `dist/cjs/index.cjs`, `dist/cjs/base.cjs`, `dist/cjs/node.cjs`, `dist/cjs/react.cjs` - CommonJS modules
+- `dist/esm/index.js`, `dist/esm/base.js`, `dist/esm/node.js`, `dist/esm/react.js`, `dist/esm/expo.js` - ESM modules
+- `dist/cjs/index.cjs`, `dist/cjs/base.cjs`, `dist/cjs/node.cjs`, `dist/cjs/react.cjs`, `dist/cjs/expo.cjs` - CommonJS modules
 
 The built files are committed to the repository so that they are immediately available when installing directly from GitHub.
 
@@ -192,6 +222,7 @@ The built files are committed to the repository so that they are immediately ava
 ```bash
 npm run signal        # Run all checks (ts-check, lint, prettier) concurrently
 npm run test:lint     # Verify ESLint rules are active and working
+npm run test:build    # Load the built files as a project does, compare the active rules
 npm run build         # Rebuild dist/ (always do this after changing src/)
 ```
 

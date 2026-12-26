@@ -3,7 +3,7 @@
 var jsxA11y = require('eslint-plugin-jsx-a11y');
 var reactPlugin = require('eslint-plugin-react');
 var reactHooks = require('eslint-plugin-react-hooks');
-var reactRefresh = require('eslint-plugin-react-refresh');
+var eslintPluginReactRefresh = require('eslint-plugin-react-refresh');
 var tseslint = require('typescript-eslint');
 require('@eslint/js');
 require('confusing-browser-globals');
@@ -25,7 +25,7 @@ var react = tseslint.config(
       'jsx-a11y': jsxA11y,
       react: reactPlugin,
       'react-hooks': reactHooks,
-      'react-refresh': reactRefresh,
+      'react-refresh': eslintPluginReactRefresh.reactRefresh.plugin,
     },
 
     rules: {
@@ -109,6 +109,13 @@ var react = tseslint.config(
   // React JSX rules
   {
     files: ['**/*.jsx', '**/*.tsx'],
+    languageOptions: {
+      parserOptions: {
+        ecmaFeatures: {
+          jsx: true,
+        },
+      },
+    },
     plugins: {
       react: reactPlugin,
     },
